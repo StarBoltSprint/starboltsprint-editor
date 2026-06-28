@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOLT-7749-NEBULA • Fixed • StarBoltSprint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; }
+        .cosmic-bg { background: radial-gradient(circle at center, #1a1a3a 0%, #0F0F23 70%); }
+        
+        .tab-button { 
+            transition: all 0.2s ease; 
+            color: #9ca3af;
+        }
+        .tab-button:hover { color: white; }
+        .tab-button.active { 
+            background-color: #1F2937; 
+            border-bottom: 3px solid #7C3AED; 
+            color: white; 
+            font-weight: 500;
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Improved card style - more premium */
+        .premium-card {
+            background: #111827;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            transition: all 0.2s ease;
+        }
+        .premium-card:hover {
+            border-color: rgba(255,255,255,0.15);
+            transform: translateY(-1px);
+        }
+
+        #preview-canvas {
+            image-rendering: crisp-edges;
+            background: #0a0a1f;
+            touch-action: none;
+        }
+        
+        .canvas-status {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .canvas-status.error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        /* Mobile Responsiveness Improvements */
+        @media (max-width: 768px) {
+            .tab-button {
+                padding-left: 1rem;
+                padding-right: 1rem;
+                font-size: 0.875rem;
+            }
+            
+            .premium-card {
+                border-radius: 16px;
+            }
+            
+            #preview-container {
+                height: 320px !important;
+            }
+            
+            .grid.grid-cols-1.md\\:grid-cols-2 {
+                gap: 1rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .max-w-7xl {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            
+            h1, h2, h3 {
+                font-size: 1.75rem !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#0F0F23] text-white cosmic-bg">
+
+    <!-- Minimal Top Header -->
+    <div class="border-b border-white/10 bg-black/70 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-5 md:px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-violet-500 to-emerald-400 flex items-center justify-center">
+                    <i class="fa-solid fa-bolt-lightning text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-display text-2xl tracking-tight font-semibold">BOLT-7749-NEBULA</h1>
+                </div>
+            </div>
+            
+            <div class="text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
+                v0.9 LIVE
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Navigation (Cleaner & more premium) -->
+    <div class="max-w-7xl mx-auto px-4 md:px-6 pt-4 md:pt-5 overflow-x-auto">
+        <div class="flex items-center gap-x-1 border-b border-white/10 pb-1 min-w-max">
+            <button onclick="switchTab('dashboard')" class="tab-button px-6 py-2.5 text-sm font-medium rounded-t-2xl transition-all" id="tab-dashboard">Dashboard</button>
+            <button onclick="switchTab('editor')" class="tab-button active px-6 py-2.5 text-sm font-medium rounded-t-2xl transition-all" id="tab-editor">Live Parameter Editor</button>
+            <button onclick="switchTab('stats')" class="tab-button px-6 py-2.5 text-sm font-medium rounded-t-2xl transition-all" id="tab-stats">Stats</button>
+            <button onclick="switchTab('skills')" class="tab-button px-6 py-2.5 text-sm font-medium rounded-t-2xl transition-all" id="tab-skills">Skill Tree</button>
+            <button onclick="switchTab('log')" class="tab-button px-6 py-2.5 text-sm font-medium rounded-t-2xl transition-all" id="tab-log">Training Log</button>
+        </div>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="max-w-7xl mx-auto px-6 pt-4">
+
+        <!-- DASHBOARD (Redesigned - Cleaner hub style) -->
+        <div id="content-dashboard" class="tab-content">
+            <div class="mb-8">
+                <!-- Header Section -->
+                <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-y-4 mb-8">
+                    <div>
+                        <h2 class="text-5xl font-semibold tracking-[-2px]">Welcome back, Packmate</h2>
+                        <p class="text-white/50 mt-2 text-lg">Bolt-7749-NEBULA • v0.9 LIVE</p>
+                    </div>
+                    <div class="px-5 py-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-3xl text-emerald-400 text-sm flex items-center gap-x-3 self-start md:self-auto">
+                        <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                        <span class="font-medium">System Active • All Systems Nominal</span>
+                    </div>
+                </div>
+
+                <!-- Level & Joy XP Card -->
+                <div class="premium-card p-6 mb-8">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-x-3">
+                            <i class="fa-solid fa-heart text-pink-400 text-xl"></i>
+                            <div>
+                                <div class="font-semibold">Bolt's Joy</div>
+                                <div id="dash-level" class="text-emerald-400 font-mono">Level 1</div>
+                            </div>
+                        </div>
+                        <div id="dash-joy-xp" class="font-mono text-sm text-white/70">0 / 100 Joy XP</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden">
+                        <div id="dash-joy-xp-bar" class="h-3 bg-gradient-to-r from-pink-400 to-emerald-400 rounded-full transition-all" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] text-white/50 mt-1.5">Train stats to gain Joy XP and level up Bolt</div>
+                </div>
+
+                <!-- Quick Status Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="premium-card p-6">
+                        <div class="flex items-center gap-x-3 mb-4">
+                            <i class="fa-solid fa-dog text-2xl text-emerald-400"></i>
+                            <div>
+                                <div class="font-semibold">Bolt Status</div>
+                                <div id="dash-bolt-status" class="text-emerald-400 text-sm">Alert &amp; Ready</div>
+                            </div>
+                        </div>
+                        <p class="text-sm text-white/70">White German Shepherd • Procedural Fur Active</p>
+                        <div class="mt-4 text-xs px-3 py-1 bg-white/5 rounded-full inline-block">Hybrid PCG + Grok Seed • Fixed</div>
+                    </div>
+
+                    <div class="premium-card p-6">
+                        <div class="font-semibold mb-4 flex items-center gap-x-2">
+                            <i class="fa-solid fa-sliders-h text-violet-400"></i>
+                            <span>Current Parameters</span>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-white/60">Perlin Frequency</span>
+                                <span id="dash-freq" class="font-mono text-emerald-400">0.80</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-white/60">Base Gravity</span>
+                                <span id="dash-gravity" class="font-mono text-emerald-400">0.65×</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-white/60">Nebula Flux</span>
+                                <span id="dash-flux" class="font-mono text-emerald-400">67s</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="premium-card p-6">
+                        <div class="font-semibold mb-4">Dominant Biome</div>
+                        <div id="dash-biome" class="text-2xl font-semibold text-emerald-400 mb-1">Crystal Nebula</div>
+                        <div class="text-sm text-white/60">65% influence • Smooth flow</div>
+                        <div class="mt-4 h-2 bg-white/10 rounded-full overflow-hidden">
+                            <div id="dash-biome-bar" class="h-2 bg-emerald-400 rounded-full transition-all" style="width: 65%"></div>
+                        </div>
+                    </div>
+
+                    <div class="premium-card p-6">
+                        <div class="font-semibold mb-4">Top Stats</div>
+                        <div class="space-y-3">
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>Intelligence</span>
+                                    <span class="font-mono text-emerald-400">88</span>
+                                </div>
+                                <div class="h-1.5 bg-white/10 rounded-full"><div class="h-1.5 bg-emerald-400 rounded-full w-[88%]"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>Adaptability</span>
+                                    <span class="font-mono text-emerald-400">85</span>
+                                </div>
+                                <div class="h-1.5 bg-white/10 rounded-full"><div class="h-1.5 bg-emerald-400 rounded-full w-[85%]"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>Agility</span>
+                                    <span class="font-mono text-emerald-400">82</span>
+                                </div>
+                                <div class="h-1.5 bg-white/10 rounded-full"><div class="h-1.5 bg-emerald-400 rounded-full w-[82%]"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="font-medium mb-3 text-sm px-1 tracking-wider text-white/60">QUICK ACTIONS</div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="switchTab('editor')" 
+                                class="px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 flex items-center gap-x-3 text-sm font-medium transition-all active:scale-[0.985]">
+                            <i class="fa-solid fa-sliders-h text-lg"></i>
+                            <span>Live Parameter Editor</span>
+                        </button>
+                        <button onclick="switchTab('stats')" 
+                                class="px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 flex items-center gap-x-3 text-sm font-medium transition-all active:scale-[0.985]">
+                            <i class="fa-solid fa-chart-line text-lg"></i>
+                            <span>Train Stats</span>
+                        </button>
+                        <button onclick="loadPreset('crystalFlow'); switchTab('editor')" 
+                                class="px-6 py-3.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 active:bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center gap-x-3 text-sm font-medium transition-all active:scale-[0.985]">
+                            <i class="fa-solid fa-play text-lg"></i>
+                            <span>Load Crystal Flow Preset</span>
+                        </button>
+                        <button onclick="switchTab('skills')" 
+                                class="px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 flex items-center gap-x-3 text-sm font-medium transition-all active:scale-[0.985]">
+                            <i class="fa-solid fa-sitemap text-lg"></i>
+                            <span>View Skill Tree</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LIVE PARAMETER EDITOR -->
+        <div id="content-editor" class="tab-content active">
+            <div class="premium-card p-7">
+                
+                <!-- Presets -->
+                <div class="mb-8">
+                    <div class="font-medium mb-3 text-sm tracking-wider text-white/60">QUICK PRESETS</div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="loadPreset('emberStorm')" 
+                                class="px-5 py-2.5 text-sm rounded-2xl bg-orange-500/10 hover:bg-orange-500/20 active:bg-orange-500/10 border border-orange-500/30 text-orange-400 font-medium transition-all active:scale-[0.985]">🔥 Ember Storm Sprint</button>
+                        <button onclick="loadPreset('crystalFlow')" 
+                                class="px-5 py-2.5 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 active:bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-medium transition-all active:scale-[0.985]">✨ Crystal Highway Flow</button>
+                        <button onclick="loadPreset('heavyGravity')" 
+                                class="px-5 py-2.5 text-sm rounded-2xl bg-red-500/10 hover:bg-red-500/20 active:bg-red-500/10 border border-red-500/30 text-red-400 font-medium transition-all active:scale-[0.985]">🪨 Heavy Gravity Survival</button>
+                        <button onclick="loadPreset('default')" 
+                                class="px-5 py-2.5 text-sm rounded-2xl bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/20 text-white/70 font-medium transition-all active:scale-[0.985]">Reset to Default</button>
+                    </div>
+
+                    <div id="preset-description" class="mt-4 p-4 bg-black/30 border border-white/10 rounded-2xl text-sm text-white/80 min-h-[82px]">
+                        Select a preset to see how Bolt moves and behaves under that condition.
+                    </div>
+                </div>
+
+                <!-- LIVE VISUAL PREVIEW -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="font-semibold text-lg">Live Visual Preview</div>
+                            <div class="text-white/50 text-sm">Real-time Bolt simulation • Swipe to move • Tap to jump</div>
+                        </div>
+                        
+                        <div class="flex items-center gap-x-2">
+                            <button onclick="openPreviewModal()" 
+                                    class="flex items-center gap-x-2 px-4 py-2 text-xs rounded-2xl bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 text-white/80 transition-all active:scale-[0.985]">
+                                <i class="fa-solid fa-expand-arrows-alt"></i>
+                                <span>Fullscreen</span>
+                            </button>
+                            <button onclick="triggerFluxNow()" 
+                                    class="flex items-center gap-x-2 px-4 py-2 text-xs rounded-2xl bg-violet-500/10 hover:bg-violet-500/20 active:bg-violet-500/10 border border-violet-500/30 text-violet-400 font-medium transition-all active:scale-[0.985]">
+                                <i class="fa-solid fa-bolt"></i>
+                                <span>Trigger Flux</span>
+                            </button>
+                            <button onclick="restartAnimation()" 
+                                    class="flex items-center gap-x-2 px-4 py-2 text-xs rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 active:bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-medium transition-all active:scale-[0.985]">
+                                <i class="fa-solid fa-redo"></i>
+                                <span>Restart</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="preview-container" class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl" style="height: 420px; background: #0a0a1f;">
+                        <canvas id="preview-canvas" width="920" height="420" class="w-full h-full block"></canvas>
+                        
+                        <!-- Canvas Status Indicator -->
+                        <div id="canvas-status" class="canvas-status">Animation: Starting...</div>
+                        
+                        <!-- Overlay info -->
+                        <div class="absolute top-4 left-4 px-4 py-2 bg-black/70 backdrop-blur-md rounded-2xl text-xs flex items-center gap-x-4 border border-white/10">
+                            <div class="flex items-center gap-x-2">
+                                <i class="fa-solid fa-running text-emerald-400"></i>
+                                <span id="preview-speed">Sprint Mode</span>
+                            </div>
+                            <div class="w-px h-3 bg-white/20"></div>
+                            <div id="preview-gravity-label" class="font-mono text-emerald-400">G: 0.65×</div>
+                        </div>
+                        
+                        <div class="absolute bottom-4 right-4 px-3 py-1.5 bg-black/70 backdrop-blur-md rounded-2xl text-[10px] text-white/60 flex items-center gap-x-2 border border-white/10">
+                            <div class="flex items-center gap-x-1.5">
+                                <div class="w-1.5 h-1.5 bg-violet-400 rounded-full"></div>
+                                <span>Particles</span>
+                            </div>
+                            <span id="particle-count" class="font-mono text-emerald-400">248</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-center text-[10px] text-white/40 mt-2"><strong>Swipe</strong> for fast movement + glowing trails • <strong>Tap</strong> to jump with burst • Stronger effects during Flux</p>
+                </div>
+
+                <!-- Sliders - Improved Organization + Descriptions -->
+                <div>
+                    <!-- Movement & Physics -->
+                    <div class="mb-6">
+                        <div class="flex items-center gap-x-2 mb-3">
+                            <i class="fa-solid fa-running text-emerald-400"></i>
+                            <div class="font-semibold tracking-wider text-white/80">MOVEMENT & PHYSICS</div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <div>
+                                        <div class="font-medium">Perlin Frequency</div>
+                                        <div class="text-xs text-white/50">How wavy/chaotic the ground feels</div>
+                                    </div>
+                                    <div id="freq-value" class="font-mono text-emerald-400 font-semibold">0.80</div>
+                                </div>
+                                <input type="range" id="freq-slider" min="0.3" max="2.0" step="0.05" value="0.8" class="w-full accent-violet-500" oninput="updateLivePreview()">
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <div>
+                                        <div class="font-medium">Base Gravity</div>
+                                        <div class="text-xs text-white/50">How heavy Bolt feels</div>
+                                    </div>
+                                    <div id="gravity-value" class="font-mono text-emerald-400 font-semibold">0.65×</div>
+                                </div>
+                                <input type="range" id="gravity-slider" min="0.3" max="1.5" step="0.05" value="0.65" class="w-full accent-emerald-500" oninput="updateLivePreview()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visual Effects -->
+                    <div class="mb-6">
+                        <div class="flex items-center gap-x-2 mb-3">
+                            <i class="fa-solid fa-magic text-violet-400"></i>
+                            <div class="font-semibold tracking-wider text-white/80">VISUAL EFFECTS</div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <div>
+                                        <div class="font-medium">Max GPU Particles</div>
+                                        <div class="text-xs text-white/50">How many particles are active</div>
+                                    </div>
+                                    <div id="particles-value" class="font-mono text-emerald-400 font-semibold">250k</div>
+                                </div>
+                                <input type="range" id="particles-slider" min="50000" max="500000" step="10000" value="250000" class="w-full accent-emerald-500" oninput="updateLivePreview()">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <div>
+                                        <div class="font-medium">Particle Size</div>
+                                        <div class="text-xs text-white/50">Size of individual particles</div>
+                                    </div>
+                                    <div id="particle-size-value" class="font-mono text-emerald-400 font-semibold">1.0×</div>
+                                </div>
+                                <input type="range" id="particle-size-slider" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full accent-violet-500" oninput="updateLivePreview()">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <div>
+                                        <div class="font-medium">Trail Intensity</div>
+                                        <div class="text-xs text-white/50">Length and strength of movement trails</div>
+                                    </div>
+                                    <div id="trail-intensity-value" class="font-mono text-emerald-400 font-semibold">1.0×</div>
+                                </div>
+                                <input type="range" id="trail-intensity-slider" min="0.2" max="2.5" step="0.1" value="1.0" class="w-full accent-violet-500" oninput="updateLivePreview()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- World Events -->
+                    <div>
+                        <div class="flex items-center gap-x-2 mb-3">
+                            <i class="fa-solid fa-bolt text-orange-400"></i>
+                            <div class="font-semibold tracking-wider text-white/80">WORLD EVENTS</div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <div>
+                                        <div class="font-medium">Nebula Flux Interval</div>
+                                        <div class="text-xs text-white/50">How often Flux events happen</div>
+                                    </div>
+                                    <div id="flux-value" class="font-mono text-emerald-400 font-semibold">67s</div>
+                                </div>
+                                <input type="range" id="flux-slider" min="30" max="120" step="5" value="67" class="w-full accent-violet-500" oninput="updateLivePreview()">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <div>
+                                        <div class="font-medium">Comet Frequency</div>
+                                        <div class="text-xs text-white/50">How often comets appear</div>
+                                    </div>
+                                    <div id="comet-freq-value" class="font-mono text-emerald-400 font-semibold">1.0×</div>
+                                </div>
+                                <input type="range" id="comet-freq-slider" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-orange-500" oninput="updateLivePreview()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Biome Weights -->
+                <div class="mt-8 pt-7 border-t border-white/10">
+                    <div class="flex items-center gap-x-2 mb-4">
+                        <i class="fa-solid fa-globe text-sky-400"></i>
+                        <div>
+                            <div class="font-semibold tracking-wider text-white/80">BIOME WEIGHTS</div>
+                            <div class="text-xs text-white/50">Auto-normalized to 100%</div>
+                        </div>
+                    </div>
+                    <div class="space-y-5">
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="text-emerald-400">Crystal Nebula Plains</span>
+                                <span id="crystal-weight" class="font-mono font-semibold">65%</span>
+                            </div>
+                            <input type="range" id="crystal-slider" min="0" max="100" step="1" value="65" class="w-full accent-emerald-500" oninput="updateBiomeWeights()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="text-orange-400">Ember Void</span>
+                                <span id="ember-weight" class="font-mono font-semibold">25%</span>
+                            </div>
+                            <input type="range" id="ember-slider" min="0" max="100" step="1" value="25" class="w-full accent-orange-500" oninput="updateBiomeWeights()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="text-sky-400">Whispering Starfields</span>
+                                <span id="star-weight" class="font-mono font-semibold">10%</span>
+                            </div>
+                            <input type="range" id="star-slider" min="0" max="100" step="1" value="10" class="w-full accent-sky-500" oninput="updateBiomeWeights()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STATS TAB -->
+        <div id="content-stats" class="tab-content">
+            <div class="mb-8">
+                <h3 class="text-4xl font-semibold tracking-tight">Bolt’s Stats</h3>
+                <p class="text-white/50 mt-2">Train your stats by spending points earned from Joy XP during Flux events.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Strength -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Strength</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Strength">0 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Strength" style="width: 0%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Raw power and resistance to force. Strong in Heavy Gravity.</p>
+                    <button onclick="increaseStat('Strength')" 
+                            class="w-full py-3 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 active:bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-medium transition-all active:scale-[0.985]">+1 Training Point</button>
+                </div>
+
+                <!-- Endurance -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Endurance</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Endurance">71 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Endurance" style="width: 71%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Ability to sustain effort over long periods. Strong in Crystal Highway.</p>
+                    <button onclick="increaseStat('Endurance')" class="w-full py-2 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">+1 Training Point</button>
+                </div>
+
+                <!-- Agility -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Agility</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Agility">82 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Agility" style="width: 82%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Speed, coordination and quick directional changes. Strong in Flux.</p>
+                    <button onclick="increaseStat('Agility')" class="w-full py-2 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">+1 Training Point</button>
+                </div>
+
+                <!-- Explosive Power -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Explosive Power</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Explosive Power">68 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Explosive Power" style="width: 68%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Ability to generate sudden bursts of force. Strong in Ember Storm.</p>
+                    <button onclick="increaseStat('Explosive Power')" class="w-full py-2 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">+1 Training Point</button>
+                </div>
+
+                <!-- Focus -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Focus</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Focus">79 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Focus" style="width: 79%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Mental concentration and resistance to distraction.</p>
+                    <button onclick="increaseStat('Focus')" class="w-full py-2 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">+1 Training Point</button>
+                </div>
+
+                <!-- Adaptability -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Adaptability</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Adaptability">85 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Adaptability" style="width: 85%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Ability to quickly adjust to changing conditions. Very strong.</p>
+                    <button onclick="increaseStat('Adaptability')" class="w-full py-2 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">+1 Training Point</button>
+                </div>
+
+                <!-- Resilience -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Resilience</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Resilience">76 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Resilience" style="width: 76%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Mental and physical toughness under stress.</p>
+                    <button onclick="increaseStat('Resilience')" class="w-full py-2 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">+1 Training Point</button>
+                </div>
+
+                <!-- Intelligence -->
+                <div class="premium-card p-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="font-semibold">Intelligence</div>
+                        <div class="font-mono text-emerald-400 font-bold" id="stat-Intelligence">88 / 100</div>
+                    </div>
+                    <div class="h-3 bg-white/10 rounded-full overflow-hidden mb-3">
+                        <div class="h-3 bg-emerald-400 rounded-full" id="bar-Intelligence" style="width: 88%"></div>
+                    </div>
+                    <p class="text-xs text-white/50 mb-4">Problem-solving and tactical thinking. Bolt’s strongest stat.</p>
+                    <button onclick="increaseStat('Intelligence')" class="w-full py-2 text-sm rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition-colors">+1 Training Point</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SKILL TREE TAB -->
+        <div id="content-skills" class="tab-content">
+            <div class="mb-8">
+                <h3 class="text-4xl font-semibold tracking-tight">Bolt’s Skill Tree</h3>
+                <p class="text-white/50 mt-2">Unlock powerful abilities as you progress through the Boltverse.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="premium-card p-6">
+                    <h4 class="font-semibold text-lg mb-4 text-emerald-400">Physical Skills</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Powerful Stride</div><div class="text-xs text-white/50">Increases movement in high gravity</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-emerald-500/15 text-emerald-400 rounded-full font-medium">Unlocked</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Explosive Boost</div><div class="text-xs text-white/50">Short powerful bursts of speed</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-emerald-500/15 text-emerald-400 rounded-full font-medium">Unlocked</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Meteor Charge</div><div class="text-xs text-white/50">Powerful forward charge</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-white/10 text-white/50 rounded-full font-medium">Locked</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="premium-card p-6">
+                    <h4 class="font-semibold text-lg mb-4 text-violet-400">Mental Skills</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Calm Mind</div><div class="text-xs text-white/50">Reduces stress in high pressure</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-emerald-500/15 text-emerald-400 rounded-full font-medium">Unlocked</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Adaptive Mind</div><div class="text-xs text-white/50">Faster adjustment to changes</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-emerald-500/15 text-emerald-400 rounded-full font-medium">Unlocked</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Tactical Insight</div><div class="text-xs text-white/50">Predict Flux patterns</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-white/10 text-white/50 rounded-full font-medium">Locked</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="premium-card p-6">
+                    <h4 class="font-semibold text-lg mb-4 text-sky-400">Hybrid Skills</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Flow State</div><div class="text-xs text-white/50">Boosts movement + reaction speed</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-emerald-500/15 text-emerald-400 rounded-full font-medium">Unlocked</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Cosmic Instinct</div><div class="text-xs text-white/50">Best movement style automatically</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-white/10 text-white/50 rounded-full font-medium">Locked</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="premium-card p-6">
+                    <h4 class="font-semibold text-lg mb-4 text-orange-400">Condition Mastery</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Ember Heart</div><div class="text-xs text-white/50">Strong in Ember Storm</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-emerald-500/15 text-emerald-400 rounded-full font-medium">Unlocked</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Flux Master</div><div class="text-xs text-white/50">Master of chaotic conditions</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-white/10 text-white/50 rounded-full font-medium">Locked</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3.5 bg-black/40 rounded-2xl border border-white/5">
+                            <div><div class="font-medium">Gravity Titan</div><div class="text-xs text-white/50">Master of heavy gravity</div></div>
+                            <span class="text-xs px-3.5 py-1 bg-white/10 text-white/50 rounded-full font-medium">Locked</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TRAINING LOG -->
+        <div id="content-log" class="tab-content">
+            <div class="mb-8">
+                <h3 class="text-4xl font-semibold tracking-tight">Training Log</h3>
+                <p class="text-white/50 mt-2">History of your training sessions and stat gains.</p>
+            </div>
+
+            <div class="premium-card p-6">
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center p-4 bg-black/40 rounded-2xl border border-white/5">
+                        <div>
+                            <div class="font-medium">Heavy Gravity Training</div>
+                            <div class="text-sm text-white/50">Completed • +3 Strength, +2 Resilience</div>
+                        </div>
+                        <div class="text-xs text-emerald-400/70 font-medium">Today</div>
+                    </div>
+                    <div class="flex justify-between items-center p-4 bg-black/40 rounded-2xl border border-white/5">
+                        <div>
+                            <div class="font-medium">Chaotic Flux Simulation</div>
+                            <div class="text-sm text-white/50">Completed • +4 Adaptability, +2 Agility</div>
+                        </div>
+                        <div class="text-xs text-emerald-400/70 font-medium">Yesterday</div>
+                    </div>
+                    <div class="flex justify-between items-center p-4 bg-black/40 rounded-2xl border border-white/5">
+                        <div>
+                            <div class="font-medium">Ember Storm Sprint</div>
+                            <div class="text-sm text-white/50">Completed • +3 Explosive Power, +2 Focus</div>
+                        </div>
+                        <div class="text-xs text-emerald-400/70 font-medium">2 days ago</div>
+                    </div>
+                    <div class="flex justify-between items-center p-4 bg-black/40 rounded-2xl border border-white/5">
+                        <div>
+                            <div class="font-medium">Crystal Highway Flow</div>
+                            <div class="text-sm text-white/50">Completed • +3 Endurance, +2 Intelligence</div>
+                        </div>
+                        <div class="text-xs text-emerald-400/70 font-medium">3 days ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== FIXED VERSION ====================
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+            
+            const content = document.getElementById('content-' + tab);
+            if (content) content.classList.add('active');
+            
+            const button = document.getElementById('tab-' + tab);
+            if (button) button.classList.add('active');
+
+            if (tab === 'dashboard') {
+                updateDashboard();
+                updateJoyXPDisplay();
+            }
+        }
+
+        function updateDashboard() {
+            const freqEl = document.getElementById('freq-value');
+            const gravityEl = document.getElementById('gravity-value');
+            const fluxEl = document.getElementById('flux-value');
+            const crystalEl = document.getElementById('crystal-weight');
+            const emberEl = document.getElementById('ember-weight');
+            const starEl = document.getElementById('star-weight');
+
+            if (freqEl) document.getElementById('dash-freq').textContent = freqEl.textContent;
+            if (gravityEl) document.getElementById('dash-gravity').textContent = gravityEl.textContent;
+            if (fluxEl) document.getElementById('dash-flux').textContent = fluxEl.textContent;
+
+            let dominant = 'Crystal Nebula';
+            let dominantPct = 65;
+            let dominantColor = 'emerald';
+
+            if (crystalEl && emberEl && starEl) {
+                const c = parseInt(crystalEl.textContent);
+                const e = parseInt(emberEl.textContent);
+                const s = parseInt(starEl.textContent);
+
+                if (e > c && e > s) {
+                    dominant = 'Ember Void';
+                    dominantPct = e;
+                    dominantColor = 'orange';
+                } else if (s > c && s > e) {
+                    dominant = 'Starfields';
+                    dominantPct = s;
+                    dominantColor = 'sky';
+                } else {
+                    dominant = 'Crystal Nebula';
+                    dominantPct = c;
+                    dominantColor = 'emerald';
+                }
+            }
+
+            const biomeEl = document.getElementById('dash-biome');
+            const biomeBar = document.getElementById('dash-biome-bar');
+
+            if (biomeEl) biomeEl.textContent = dominant;
+            if (biomeBar) {
+                biomeBar.style.width = dominantPct + '%';
+                biomeBar.className = `h-2 rounded-full transition-all bg-${dominantColor}-400`;
+            }
+
+            const statusEl = document.getElementById('dash-bolt-status');
+            if (statusEl && gravityEl) {
+                const g = parseFloat(gravityEl.textContent);
+                if (g > 1.1) {
+                    statusEl.textContent = 'Grounded & Powerful';
+                    statusEl.className = 'text-orange-400 text-sm';
+                } else if (g < 0.5) {
+                    statusEl.textContent = 'Light & Agile';
+                    statusEl.className = 'text-sky-400 text-sm';
+                } else {
+                    statusEl.textContent = 'Alert & Ready';
+                    statusEl.className = 'text-emerald-400 text-sm';
+                }
+            }
+        }
+
+        function updateLivePreview() {
+            const freq = parseFloat(document.getElementById('freq-slider').value);
+            const gravity = parseFloat(document.getElementById('gravity-slider').value);
+            const fluxInterval = parseInt(document.getElementById('flux-slider').value);
+            const particles = parseInt(document.getElementById('particles-slider').value);
+
+            document.getElementById('freq-value').textContent = freq.toFixed(2);
+            document.getElementById('gravity-value').textContent = gravity.toFixed(2) + '×';
+            document.getElementById('flux-value').textContent = fluxInterval + 's';
+            document.getElementById('particles-value').textContent = Math.round(particles / 1000) + 'k';
+
+            updateSimulationParams();
+
+            if (modalOpen && typeof syncModalLabels === 'function') {
+                syncModalLabels();
+            }
+        }
+
+        function updateBiomeWeights() {
+            let crystal = parseInt(document.getElementById('crystal-slider').value);
+            let ember = parseInt(document.getElementById('ember-slider').value);
+            let star = parseInt(document.getElementById('star-slider').value);
+
+            const total = crystal + ember + star;
+            if (total > 0) {
+                crystal = Math.round((crystal / total) * 100);
+                ember = Math.round((ember / total) * 100);
+                star = 100 - crystal - ember;
+            }
+
+            document.getElementById('crystal-weight').textContent = crystal + '%';
+            document.getElementById('ember-weight').textContent = ember + '%';
+            document.getElementById('star-weight').textContent = star + '%';
+
+            updateLivePreview();
+        }
+
+        function loadPreset(preset) {
+            const freqSlider = document.getElementById('freq-slider');
+            const gravitySlider = document.getElementById('gravity-slider');
+            const fluxSlider = document.getElementById('flux-slider');
+            const particlesSlider = document.getElementById('particles-slider');
+            const crystalSlider = document.getElementById('crystal-slider');
+            const emberSlider = document.getElementById('ember-slider');
+            const starSlider = document.getElementById('star-slider');
+            const descriptionBox = document.getElementById('preset-description');
+
+            if (preset === 'emberStorm') {
+                freqSlider.value = 1.4; gravitySlider.value = 1.15; fluxSlider.value = 42; particlesSlider.value = 380000;
+                crystalSlider.value = 20; emberSlider.value = 70; starSlider.value = 10;
+                descriptionBox.innerHTML = `<strong>Ember Storm Sprint:</strong> Bolt becomes aggressive and grounded. His leaps are shorter but explosive.`;
+            } else if (preset === 'crystalFlow') {
+                freqSlider.value = 0.55; gravitySlider.value = 0.45; fluxSlider.value = 95; particlesSlider.value = 180000;
+                crystalSlider.value = 80; emberSlider.value = 10; starSlider.value = 10;
+                descriptionBox.innerHTML = `<strong>Crystal Highway Flow:</strong> Bolt moves with grace and freedom. Long soaring leaps, smooth momentum.`;
+            } else if (preset === 'heavyGravity') {
+                freqSlider.value = 1.1; gravitySlider.value = 1.35; fluxSlider.value = 65; particlesSlider.value = 320000;
+                crystalSlider.value = 35; emberSlider.value = 45; starSlider.value = 20;
+                descriptionBox.innerHTML = `<strong>Heavy Gravity Survival:</strong> Bolt’s movement becomes heavy, deliberate, and powerful.`;
+            } else if (preset === 'default') {
+                freqSlider.value = 0.8; gravitySlider.value = 0.65; fluxSlider.value = 67; particlesSlider.value = 250000;
+                crystalSlider.value = 65; emberSlider.value = 25; starSlider.value = 10;
+                descriptionBox.innerHTML = `Select a preset to see how Bolt moves and behaves under that condition.`;
+            }
+            updateBiomeWeights();
+            updateLivePreview();
+        }
+
+        let boltStats = {
+            "Strength": 0, "Endurance": 0, "Agility": 0, "Explosive Power": 0,
+            "Focus": 0, "Adaptability": 0, "Resilience": 0, "Intelligence": 0
+        };
+
+        let joyXP = 0;
+        let level = 1;
+        const XP_PER_LEVEL = 100;
+        let unspentStatPoints = 0;
+        let displayedXPPercent = 0;
+
+        function updateStatDisplay(statName) {
+            const value = boltStats[statName];
+            const statEl = document.getElementById(`stat-${statName}`);
+            const barEl = document.getElementById(`bar-${statName}`);
+            if (statEl) statEl.textContent = `${value} / 100`;
+            if (barEl) barEl.style.width = `${Math.min(value, 100)}%`;
+        }
+
+        function increaseStat(statName) {
+            if (unspentStatPoints <= 0) {
+                alert("You have no unspent stat points! Gain levels through Joy XP from Flux events.");
+                return;
+            }
+            if (boltStats[statName] < 100) {
+                boltStats[statName]++;
+                unspentStatPoints--;
+                updateStatDisplay(statName);
+                updateJoyXPDisplay();
+
+                // === Visual Feedback for Stat Change ===
+                const card = document.getElementById(`stat-${statName}`)?.parentElement;
+                if (card) {
+                    // Glow effect on the card
+                    card.style.transition = 'box-shadow 0.1s ease';
+                    card.style.boxShadow = '0 0 0 3px rgba(52, 211, 153, 0.4)';
+
+                    setTimeout(() => {
+                        card.style.boxShadow = 'none';
+                    }, 600);
+                }
+
+                // Floating "+1" text animation
+                const statElement = document.getElementById(`stat-${statName}`);
+                if (statElement) {
+                    const rect = statElement.getBoundingClientRect();
+                    const floatText = document.createElement('div');
+                    floatText.textContent = '+1';
+                    floatText.style.position = 'fixed';
+                    floatText.style.left = `${rect.right + 8}px`;
+                    floatText.style.top = `${rect.top}px`;
+                    floatText.style.color = '#34d399';
+                    floatText.style.fontWeight = 'bold';
+                    floatText.style.fontSize = '14px';
+                    floatText.style.pointerEvents = 'none';
+                    floatText.style.zIndex = '9999';
+                    floatText.style.transition = 'all 0.6s ease-out';
+                    document.body.appendChild(floatText);
+
+                    setTimeout(() => {
+                        floatText.style.transform = 'translateY(-25px)';
+                        floatText.style.opacity = '0';
+                    }, 50);
+
+                    setTimeout(() => {
+                        floatText.remove();
+                    }, 700);
+                }
+
+                // Optional: Small particle burst in preview if visible
+                if (typeof spawnImpactBurst === 'function' && runner) {
+                    spawnImpactBurst(runner.x, runner.y - 20, 0.6);
+                }
+            } else {
+                alert(`${statName} is already at maximum!`);
+            }
+        }
+
+        function copyFullJSON() {
+            const data = {
+                version: "0.9-fixed",
+                timestamp: new Date().toISOString(),
+                parameters: {
+                    perlinFrequency: parseFloat(document.getElementById('freq-slider').value),
+                    baseGravity: parseFloat(document.getElementById('gravity-slider').value),
+                    nebulaFluxInterval: parseInt(document.getElementById('flux-slider').value),
+                    maxGPUParticles: parseInt(document.getElementById('particles-slider').value),
+                    biomeWeights: {
+                        crystalNebulaPlains: parseInt(document.getElementById('crystal-weight').textContent),
+                        emberVoid: parseInt(document.getElementById('ember-weight').textContent),
+                        whisperingStarfields: parseInt(document.getElementById('star-weight').textContent)
+                    }
+                },
+                stats: boltStats,
+                activePreset: document.getElementById('preset-description').innerText.substring(0, 40)
+            };
+            
+            navigator.clipboard.writeText(JSON.stringify(data, null, 2)).then(() => {
+                const headerBtn = document.querySelector('button[onclick="copyFullJSON()"]');
+                if (headerBtn) {
+                    headerBtn.innerHTML = `<i class="fa-solid fa-check"></i> <span>Copied!</span>`;
+                    setTimeout(() => {
+                        headerBtn.innerHTML = `<i class="fa-solid fa-copy"></i> <span>Copy Full JSON</span>`;
+                    }, 1800);
+                }
+            }).catch(() => {
+                prompt("Copy this JSON:", JSON.stringify(data, null, 2));
+            });
+        }
+
+        // ==================== CANVAS + ANIMATION (FIXED & HARDENED) ====================
+        let canvas, ctx;
+        let bloomCanvas, bloomCtx; // Offscreen canvas for bloom/glow effects
+        let particles = [];
+        let stars = [];
+        let simParams = {
+            freq: 0.8,
+            gravity: 0.65,
+            flux: 67,
+            maxVisualParticles: 280,
+            crystal: 65,
+            ember: 25,
+            star: 10,
+            // New parameters
+            particleSize: 1.0,
+            trailIntensity: 1.0,
+            cometFrequency: 1.0
+        };
+        let runner = { x: 260, y: 195, vx: 0, vy: 0, legPhase: 0, trail: [] };
+        let simTime = 0;
+        let animationFrame = null;
+        let animationRunning = false;
+        let lastError = null;
+
+        // Screen shake system
+        let screenShake = { intensity: 0, duration: 0 };
+
+        function setCanvasStatus(text, isError = false) {
+            const statusEl = document.getElementById('canvas-status');
+            if (!statusEl) return;
+            statusEl.textContent = text;
+            if (isError) {
+                statusEl.classList.add('error');
+            } else {
+                statusEl.classList.remove('error');
+            }
+        }
+
+        function initCanvas() {
+            try {
+                canvas = document.getElementById('preview-canvas');
+                if (!canvas) {
+                    console.error("Canvas element not found!");
+                    setCanvasStatus("Error: Canvas not found", true);
+                    return false;
+                }
+                
+                ctx = canvas.getContext('2d', { alpha: true });
+                if (!ctx) {
+                    console.error("Failed to get 2D context!");
+                    setCanvasStatus("Error: No 2D context", true);
+                    return false;
+                }
+
+                // Initialize offscreen bloom canvas
+                bloomCanvas = document.createElement('canvas');
+                bloomCanvas.width = canvas.width;
+                bloomCanvas.height = canvas.height;
+                bloomCtx = bloomCanvas.getContext('2d', { alpha: true });
+
+                // Initialize offscreen background canvas (stars + nebula)
+                bgCanvas = document.createElement('canvas');
+                bgCanvas.width = canvas.width;
+                bgCanvas.height = canvas.height;
+                bgCtx = bgCanvas.getContext('2d', { alpha: true });
+
+                // Generate background stars
+                stars = [];
+                const starCount = window.innerWidth < 600 ? 60 : 95; // fewer on mobile
+                for (let i = 0; i < starCount; i++) {
+                    stars.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * (canvas.height * 0.75),
+                        size: Math.random() * 1.8 + 0.8,
+                        alpha: Math.random() * 0.7 + 0.4
+                    });
+                }
+
+                updateSimulationParams();
+
+                if (animationFrame) cancelAnimationFrame(animationFrame);
+                
+                animationRunning = true;
+                setCanvasStatus("Animation: Running");
+                animatePreview();
+
+                // Keyboard controls
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') runner.vx = -2.8;
+                    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') runner.vx = 3.2;
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    if ((e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') && runner.vx < 0) runner.vx = 0;
+                    if ((e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') && runner.vx > 0) runner.vx = 0;
+                });
+
+                // Mobile touch controls
+                let touchStartX = 0;
+                let touchStartY = 0;
+
+                canvas.addEventListener('touchstart', (e) => {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }, { passive: true });
+
+                canvas.addEventListener('touchmove', (e) => {
+                    if (!touchStartX) return;
+                    const currentX = e.touches[0].clientX;
+                    const currentY = e.touches[0].clientY;
+                    const deltaX = currentX - touchStartX;
+                    const deltaY = currentY - touchStartY;
+
+                    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                        // Extremely sensitive horizontal swipe for mobile (big movement with small finger motion)
+                        runner.vx = deltaX * 0.55;
+
+                        // Allow high speed but keep it playable
+                        if (runner.vx > 14) runner.vx = 14;
+                        if (runner.vx < -14) runner.vx = -14;
+                    }
+                    if (deltaY < -35 && Math.abs(deltaX) < 50 && runner.y > 170) {
+                        runner.vy = -5.2;
+                    }
+                }, { passive: true });
+
+                canvas.addEventListener('touchend', () => {
+                    runner.vx *= 0.78; // keep more momentum after swipe
+                    if (Math.abs(runner.vx) < 0.6) runner.vx = 0;
+                    touchStartX = 0;
+                    touchStartY = 0;
+                }, { passive: true });
+
+                // Click to jump (desktop + mobile)
+                canvas.addEventListener('click', () => {
+                    if (runner) {
+                        runner.vy = -6.5 - (simParams.gravity * 1.2);
+                        
+                        // Jump burst
+                        spawnImpactBurst(runner.x, runner.y, 0.9);
+
+                        for (let i = 0; i < 10; i++) {
+                            if (particles.length < simParams.maxVisualParticles) {
+                                particles.push({
+                                    x: runner.x + (Math.random()-0.5)*25,
+                                    y: runner.y + 12,
+                                    vx: (Math.random()-0.5) * 5,
+                                    vy: -3 - Math.random()*3,
+                                    life: 45,
+                                    maxLife: 45,
+                                    size: 2.0 + Math.random()*1.5,
+                                    color: getWeightedParticleColor(),
+                                    gravityPull: simParams.gravity * 0.04
+                                });
+                            }
+                        }
+                    }
+                });
+
+                console.log("%c[ Bolt ] Canvas initialized successfully", "color:#10b981");
+                setCanvasStatus("Animation: Running");
+                return true;
+
+            } catch (e) {
+                console.error("Canvas init failed:", e);
+                setCanvasStatus("Error: Init failed", true);
+                lastError = e;
+                return false;
+            }
+        }
+
+        function restartAnimation() {
+            if (animationFrame) cancelAnimationFrame(animationFrame);
+            particles = [];
+            comets = [];
+            simTime = 0;
+            runner = { x: 260, y: 195, vx: 0, vy: 0, legPhase: 0 };
+            
+            if (initCanvas()) {
+                setCanvasStatus("Animation: Restarted");
+                setTimeout(() => {
+                    if (animationRunning) setCanvasStatus("Animation: Running");
+                }, 1500);
+            }
+        }
+
+        // Nebula Flux Event System
+        let isFluxActive = false;
+        let lastFluxEventTime = 0;
+        let fluxEventEndTime = 0;
+        let fluxGravityModifier = 1.0;
+        let fluxShakeIntensity = 0;
+        const AUTO_FLUX_INTERVAL = 1200;
+
+        let comets = [];
+        let modalOpen = false;
+        let originalCanvasParent = null;
+        let viewZoom = 1.0;
+
+        function openPreviewModal() {
+            const canvasEl = document.getElementById('preview-canvas');
+            const originalContainer = document.getElementById('preview-container');
+            if (!canvasEl || !originalContainer) return;
+
+            originalCanvasParent = canvasEl.parentNode;
+
+            const modal = document.createElement('div');
+            modal.id = 'preview-modal';
+            modal.className = 'fixed inset-0 z-[999] flex items-center justify-center bg-black/95 p-4 md:p-8';
+            modal.innerHTML = `
+                <div class="relative w-full max-w-[1400px] bg-[#0F0F23] border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col" style="height: 92vh; max-height: 920px;">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-black/40">
+                        <div class="flex items-center gap-x-4">
+                            <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-violet-500 to-emerald-400 flex items-center justify-center">
+                                <i class="fa-solid fa-bolt-lightning text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <div class="font-display text-2xl tracking-tighter">BOLT-7749-NEBULA</div>
+                                <div class="text-xs text-white/50 -mt-0.5">Live Visual Preview • Fullscreen (Fixed)</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-x-2">
+                            <div class="flex items-center bg-white/5 border border-white/10 rounded-2xl overflow-hidden text-sm">
+                                <button onclick="zoomOut()" class="px-3.5 py-2 hover:bg-white/10 active:bg-white/5 transition-colors">−</button>
+                                <div class="px-3 py-2 font-mono text-emerald-400 border-x border-white/10 min-w-[52px] text-center" id="zoom-level">100%</div>
+                                <button onclick="zoomIn()" class="px-3.5 py-2 hover:bg-white/10 active:bg-white/5 transition-colors">+</button>
+                            </div>
+                            <button onclick="resetView()" class="px-3.5 py-2 text-xs rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors">Reset</button>
+                            <button onclick="closePreviewModal()" class="flex items-center justify-center w-11 h-11 ml-1 rounded-2xl bg-red-500/10 hover:bg-red-500/20 active:bg-red-500/30 border border-red-500/30 text-red-400 transition-all" aria-label="Close">
+                                <i class="fa-solid fa-times text-2xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative bg-[#080816] flex items-center justify-center p-4" id="modal-canvas-wrapper"></div>
+                    <div class="px-6 py-4 border-t border-white/10 bg-black/40 flex items-center justify-between text-sm">
+                        <div class="flex items-center gap-x-6 text-white/70">
+                            <div class="flex items-center gap-x-2">
+                                <i class="fa-solid fa-running text-emerald-400"></i>
+                                <span id="modal-speed">Sprint Mode</span>
+                            </div>
+                            <div class="flex items-center gap-x-2">
+                                <span class="text-white/40">Gravity:</span>
+                                <span id="modal-gravity" class="font-mono text-emerald-400">0.65×</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-x-2 text-white/60">
+                            <div class="w-2 h-2 bg-violet-400 rounded-full animate-pulse"></div>
+                            <span id="modal-particles">248 particles</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+            modalOpen = true;
+
+            const wrapper = modal.querySelector('#modal-canvas-wrapper');
+            wrapper.appendChild(canvasEl);
+
+            canvasEl.width = 1200;
+            canvasEl.height = 680;
+            canvasEl.style.width = '100%';
+            canvasEl.style.height = '100%';
+            canvasEl.style.maxHeight = '680px';
+
+            ctx = canvasEl.getContext('2d', { alpha: true });
+            stars = [];
+            for (let i = 0; i < 140; i++) {
+                stars.push({
+                    x: Math.random() * canvasEl.width,
+                    y: Math.random() * (canvasEl.height * 0.82),
+                    size: Math.random() * 2.1 + 0.7,
+                    alpha: Math.random() * 0.6 + 0.4
+                });
+            }
+
+            viewZoom = 1.0;
+            updateZoomUI();
+
+            if (runner && runner.y > 400) {
+                runner.y = 380;
+                runner.vy = 0;
+            }
+
+            syncModalLabels();
+
+            document.addEventListener('keydown', handleModalEscape, { once: true });
+            
+            modal.addEventListener('click', function handler(e) {
+                if (e.target === modal) {
+                    closePreviewModal();
+                    modal.removeEventListener('click', handler);
+                }
+            });
+        }
+
+        function syncModalLabels() {
+            const grav = document.getElementById('gravity-value');
+            const part = document.getElementById('particle-count');
+            const modalGrav = document.getElementById('modal-gravity');
+            const modalPart = document.getElementById('modal-particles');
+
+            if (grav && modalGrav) modalGrav.textContent = grav.textContent;
+            if (part && modalPart) modalPart.textContent = (part.textContent || '0') + ' particles';
+        }
+
+        function handleModalEscape(e) {
+            if (e.key === 'Escape' && modalOpen) closePreviewModal();
+        }
+
+        function closePreviewModal() {
+            const modal = document.getElementById('preview-modal');
+            const canvasEl = document.getElementById('preview-canvas');
+            const originalContainer = document.getElementById('preview-container');
+
+            if (!modal || !canvasEl || !originalContainer || !originalCanvasParent) return;
+
+            originalContainer.appendChild(canvasEl);
+
+            canvasEl.width = 920;
+            canvasEl.height = 420;
+            canvasEl.style.width = '100%';
+            canvasEl.style.height = '100%';
+            canvasEl.style.maxHeight = '';
+
+            ctx = canvasEl.getContext('2d', { alpha: true });
+            stars = [];
+            for (let i = 0; i < 95; i++) {
+                stars.push({
+                    x: Math.random() * canvasEl.width,
+                    y: Math.random() * (canvasEl.height * 0.75),
+                    size: Math.random() * 1.8 + 0.6,
+                    alpha: Math.random() * 0.6 + 0.3
+                });
+            }
+
+            modal.remove();
+            modalOpen = false;
+            originalCanvasParent = null;
+            viewZoom = 1.0;
+
+            setTimeout(() => {
+                if (typeof drawPreview === 'function') drawPreview();
+            }, 30);
+        }
+
+        function zoomIn() { viewZoom = Math.min(viewZoom + 0.15, 3.0); updateZoomUI(); }
+        function zoomOut() { viewZoom = Math.max(viewZoom - 0.15, 0.5); updateZoomUI(); }
+        function resetView() { viewZoom = 1.0; updateZoomUI(); }
+        function updateZoomUI() {
+            const el = document.getElementById('zoom-level');
+            if (el) el.textContent = Math.round(viewZoom * 100) + '%';
+        }
+
+        let showLevelUpAnimation = false;
+        let levelUpAnimationTime = 0;
+
+        function checkLevelUp() {
+            while (joyXP >= XP_PER_LEVEL) {
+                joyXP -= XP_PER_LEVEL;
+                level++;
+                unspentStatPoints += 2;
+                showLevelUpAnimation = true;
+                levelUpAnimationTime = simTime;
+            }
+        }
+
+        function updateJoyXPDisplay() {
+            const dashLevel = document.getElementById('dash-level');
+            const dashXP = document.getElementById('dash-joy-xp');
+            const dashXPBar = document.getElementById('dash-joy-xp-bar');
+
+            if (dashLevel) dashLevel.textContent = `Level ${level}`;
+            if (dashXP) dashXP.textContent = `${joyXP} / ${XP_PER_LEVEL} Joy XP`;
+            if (dashXPBar) {
+                const percent = Math.min((joyXP / XP_PER_LEVEL) * 100, 100);
+                dashXPBar.style.width = `${percent}%`;
+            }
+        }
+
+        function triggerFluxNow() {
+            isFluxActive = true;
+            fluxEventEndTime = simTime + 300;
+            fluxGravityModifier = 0.3 + Math.random() * 2.2;
+            fluxShakeIntensity = 3 + Math.random() * 3;
+            lastFluxEventTime = simTime;
+        }
+
+        function spawnComet() {
+            if (comets.length > 12) return;
+            const fromTop = Math.random() < 0.6;
+            const comet = {
+                x: Math.random() * canvas.width,
+                y: fromTop ? -20 : Math.random() * (canvas.height * 0.4),
+                vx: (Math.random() - 0.3) * 3.5 + 1.5,
+                vy: fromTop ? (1.8 + Math.random() * 2.2) : (Math.random() - 0.5) * 1.5,
+                size: 2.5 + Math.random() * 3.5,
+                life: 180 + Math.random() * 120,
+                type: Math.random() < 0.25 ? 'explosive' : (Math.random() < 0.5 ? 'trail' : 'ethereal'),
+                trail: []
+            };
+            comets.push(comet);
+        }
+
+        function updateSimulationParams() {
+            if (!document.getElementById('freq-slider')) return;
+
+            const freq = parseFloat(document.getElementById('freq-slider').value);
+            const gravity = parseFloat(document.getElementById('gravity-slider').value);
+            const flux = parseInt(document.getElementById('flux-slider').value);
+            const particlesVal = parseInt(document.getElementById('particles-slider').value);
+            const crystal = parseInt(document.getElementById('crystal-weight').textContent);
+            const ember = parseInt(document.getElementById('ember-weight').textContent);
+            const star = parseInt(document.getElementById('star-weight').textContent);
+
+            // New parameters
+            const particleSize = parseFloat(document.getElementById('particle-size-slider')?.value || 1.0);
+            const trailIntensity = parseFloat(document.getElementById('trail-intensity-slider')?.value || 1.0);
+            const cometFreq = parseFloat(document.getElementById('comet-freq-slider')?.value || 1.0);
+
+            simParams.freq = freq;
+            simParams.gravity = gravity;
+            simParams.flux = flux;
+            simParams.maxVisualParticles = Math.max(60, Math.floor((particlesVal / 500000) * 380) + 40);
+            simParams.crystal = crystal;
+            simParams.ember = ember;
+            simParams.star = star;
+            simParams.particleSize = particleSize;
+            simParams.trailIntensity = trailIntensity;
+            simParams.cometFrequency = cometFreq;
+
+            const gravLabel = document.getElementById('preview-gravity-label');
+            if (gravLabel) gravLabel.textContent = `G: ${gravity.toFixed(2)}×`;
+
+            // Update new parameter value displays
+            const particleSizeEl = document.getElementById('particle-size-value');
+            if (particleSizeEl) particleSizeEl.textContent = particleSize.toFixed(1) + '×';
+
+            const trailEl = document.getElementById('trail-intensity-value');
+            if (trailEl) trailEl.textContent = trailIntensity.toFixed(1) + '×';
+
+            const cometEl = document.getElementById('comet-freq-value');
+            if (cometEl) cometEl.textContent = cometFreq.toFixed(1) + '×';
+        }
+
+        function getWeightedParticleColor() {
+            const total = simParams.crystal + simParams.ember + simParams.star;
+            const r = Math.random() * total;
+            
+            if (r < simParams.crystal) {
+                return `hsla(${170 + Math.random()*25}, 85%, ${65 + Math.random()*15}%, ${0.75 + Math.random()*0.25})`;
+            } else if (r < simParams.crystal + simParams.ember) {
+                return `hsla(${15 + Math.random()*25}, 90%, ${60 + Math.random()*18}%, ${0.7 + Math.random()*0.3})`;
+            } else {
+                return `hsla(${260 + Math.random()*40}, 70%, ${85 + Math.random()*10}%, ${0.65 + Math.random()*0.3})`;
+            }
+        }
+
+        function spawnParticle() {
+            if (particles.length >= simParams.maxVisualParticles) return;
+
+            const footX = runner.x - 8 + Math.random() * 16;
+            const footY = runner.y + 18;
+            const turbulence = (120 - simParams.flux) / 120;
+
+            // Influence from Focus (reduces turbulence/chaos)
+            const focus = (boltStats["Focus"] || 0) / 100;
+            const focusReduction = 1 - (focus * 0.5); // High Focus = less chaotic particles
+
+            // Influence from Agility + Explosive Power on speed
+            const agility = (boltStats["Agility"] || 0) / 100;
+            const expPower = (boltStats["Explosive Power"] || 0) / 100;
+            const movementBoost = 1 + (agility * 0.3) + (expPower * 0.3);
+
+            const createTrail = isFluxActive && Math.random() < 0.35; // Some particles get trails during Flux
+
+            particles.push({
+                x: footX,
+                y: footY,
+                vx: (Math.random() - 0.5) * (3 + turbulence * 6 * focusReduction) * movementBoost,
+                vy: -1.8 - Math.random() * 2.2 - (simParams.gravity * 0.8),
+                life: 38 + Math.random() * 32,
+                maxLife: 38 + Math.random() * 32,
+                size: (1.6 + Math.random() * 2.4) * simParams.particleSize,
+                color: getWeightedParticleColor(),
+                gravityPull: simParams.gravity * 0.035 + (turbulence * 0.015),
+                trail: createTrail ? [] : null
+            });
+        }
+
+        // New: Impact burst (landing + jump sparks)
+        function spawnImpactBurst(x, y, intensity = 1) {
+            const count = Math.floor(8 * intensity + (isFluxActive ? 12 : 0));
+            for (let i = 0; i < count; i++) {
+                if (particles.length >= simParams.maxVisualParticles) break;
+
+                const angle = (Math.random() - 0.5) * Math.PI * 1.6;
+                const speed = (2.5 + Math.random() * 4.5) * intensity;
+
+                // Influence from stats (Explosive Power + Agility make bursts stronger)
+                const expPower = (boltStats["Explosive Power"] || 0) / 100;
+                const agility = (boltStats["Agility"] || 0) / 100;
+                const statBoost = 1 + (expPower * 0.6) + (agility * 0.4);
+
+                // Create more varied and beautiful impact particles
+                const isBigBurst = Math.random() < 0.3;
+                const particleColor = isFluxActive 
+                    ? (isBigBurst ? `hsla(${280 + Math.random()*30}, 95%, 80%, 0.95)` : `hsla(${260 + Math.random()*40}, 90%, 75%, 0.9)`)
+                    : getWeightedParticleColor();
+
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 18,
+                    y: y + 8,
+                    vx: Math.cos(angle) * speed * statBoost,
+                    vy: Math.sin(angle) * speed * statBoost - 1.5,
+                    life: isBigBurst ? 35 : 22 + Math.random() * 18,
+                    maxLife: isBigBurst ? 50 : 40,
+                    size: (isBigBurst ? 3.2 : 1.8) + Math.random() * 2.2 * simParams.particleSize,
+                    color: particleColor,
+                    gravityPull: 0.04 + Math.random() * 0.03
+                });
+            }
+        }
+
+        function updateRunnerAndParticles() {
+            simTime += 1;
+
+            const AUTO_FLUX_INTERVAL = 1200;
+
+            if (!isFluxActive && (simTime - lastFluxEventTime) > AUTO_FLUX_INTERVAL) {
+                isFluxActive = true;
+                fluxEventEndTime = simTime + 240 + Math.random() * 80;
+                fluxGravityModifier = 0.35 + Math.random() * 2.0;
+                fluxShakeIntensity = 2.8 + Math.random() * 2.5;
+                lastFluxEventTime = simTime;
+            }
+
+            if (isFluxActive && simTime > fluxEventEndTime) {
+                isFluxActive = false;
+                fluxGravityModifier = 1.0;
+                fluxShakeIntensity = 0;
+                joyXP += 12 + Math.floor(Math.random() * 8);
+                checkLevelUp();
+                updateJoyXPDisplay();
+            }
+
+            let currentGravity = simParams.gravity;
+            if (isFluxActive) currentGravity *= fluxGravityModifier;
+
+            const cometChance = (isFluxActive ? 0.045 : 0.012) * simParams.cometFrequency;
+            if (Math.random() < cometChance) spawnComet();
+
+            for (let i = comets.length - 1; i >= 0; i--) {
+                const c = comets[i];
+                c.x += c.vx;
+                c.y += c.vy;
+                c.life--;
+                c.trail.push({ x: c.x, y: c.y });
+                if (c.trail.length > 12) c.trail.shift();
+
+                if (c.type === 'explosive') {
+                    const dx = c.x - runner.x;
+                    const dy = c.y - (runner.y + 10);
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 55) {
+                        runner.vx += (dx / dist) * -1.8;
+                        runner.vy += (dy / dist) * -1.2;
+                        for (let p = 0; p < 6; p++) spawnParticle();
+                        c.life = 0;
+                    }
+                }
+
+                if (c.life <= 0 || c.x < -50 || c.x > canvas.width + 50 || c.y > canvas.height + 30) {
+                    comets.splice(i, 1);
+                }
+            }
+
+            const gravityForce = currentGravity * 0.18;
+            runner.vy += gravityForce;
+
+            runner.y += runner.vy;
+
+            // === Horizontal Movement - fully unlocked across the screen ===
+            runner.x += runner.vx;
+
+            // Wide playable area so you can run far left and right with swipe
+            if (runner.x < 35) runner.x = 35;
+            if (runner.x > canvas.width - 35) runner.x = canvas.width - 35;
+
+            runner.vx *= 0.88; // keep some momentum
+
+            // === Bolt Trail (glowing speed lines) - influenced by Trail Intensity + Agility
+            const agility = (boltStats["Agility"] || 0) / 100;
+            const trailBoost = simParams.trailIntensity * (1 + agility * 0.5);
+
+            if (Math.abs(runner.vx) > 1.5) {
+                runner.trail.push({ 
+                    x: runner.x, 
+                    y: runner.y + 8, 
+                    life: Math.floor((18 + Math.abs(runner.vx) * 1.2) * trailBoost)
+                });
+                if (runner.trail.length > Math.floor(22 * trailBoost)) runner.trail.shift();
+            } else {
+                if (runner.trail.length > 0) runner.trail.shift();
+            }
+
+            const wave1 = Math.sin(simTime * 0.028 * simParams.freq) * (7 + simParams.freq * 3);
+            const wave2 = Math.sin(simTime * 0.061) * 4.5;
+            const groundBaseY = Math.floor(canvas.height * 0.78);
+            const groundY = groundBaseY + wave1 + wave2;
+
+            if (runner.y > groundY) {
+                runner.y = groundY;
+                const bounceEnergy = 0.58 + (simParams.gravity * 0.12);
+                runner.vy = -Math.abs(runner.vy) * bounceEnergy;
+
+                // Impact burst on landing (stronger during Flux or fast movement)
+                const landIntensity = Math.min(1.8, 0.8 + Math.abs(runner.vx) * 0.08);
+                if (Math.abs(runner.vy) > 1.2 || isFluxActive) {
+                    spawnImpactBurst(runner.x, runner.y, landIntensity);
+                }
+            }
+
+            const legSpeed = 0.22 + (simParams.freq - 0.3) * 0.18;
+            runner.legPhase += legSpeed;
+
+            let spawnChance = 0.65 + (simParams.maxVisualParticles / 420) * 0.35;
+            if (isFluxActive) spawnChance *= 3.6; // More dramatic during Flux
+            
+            if (Math.random() < spawnChance) {
+                let spawnCount = Math.max(1, Math.floor(simParams.maxVisualParticles / 95));
+                if (isFluxActive) spawnCount = Math.floor(spawnCount * 2.2);
+                for (let i = 0; i < spawnCount; i++) spawnParticle();
+
+                // Extra chaotic bursts during Flux
+                if (isFluxActive && Math.random() < 0.35) {
+                    spawnImpactBurst(runner.x + (Math.random()-0.5)*60, runner.y - 10, 0.7);
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.vy += p.gravityPull;
+                p.x += p.vx;
+                p.y += p.vy;
+
+                const turb = (120 - simParams.flux) / 95;
+                p.vx += (Math.random() - 0.5) * turb * 0.6;
+                p.vy += (Math.random() - 0.5) * turb * 0.35;
+                p.life -= 1;
+
+                if (p.life <= 0 || p.y > canvas.height + 20) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            const countEl = document.getElementById('particle-count');
+            if (countEl) countEl.textContent = particles.length;
+        }
+
+        function drawPreview() {
+            if (!ctx || !canvas) return;
+
+            try {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Background
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                bgGrad.addColorStop(0, '#0f0f28');
+                bgGrad.addColorStop(0.6, '#0a0a1f');
+                bgGrad.addColorStop(1, '#080816');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                let shakeX = 0;
+                let shakeY = 0;
+                let displayGravity = simParams.gravity;
+                if (isFluxActive) displayGravity *= fluxGravityModifier;
+
+                if (isFluxActive) {
+                    shakeX = (Math.random() - 0.5) * (fluxShakeIntensity * 1.5);
+                    shakeY = (Math.random() - 0.5) * (fluxShakeIntensity * 0.8);
+
+                    const pulse = Math.sin(simTime * 0.3) * 0.5 + 0.5;
+                    ctx.fillStyle = `rgba(167, 139, 250, ${0.22 + pulse * 0.35})`;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = `rgba(124, 58, 237, ${0.08 + pulse * 0.1})`;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.fillStyle = '#a78bfa';
+                    ctx.font = 'bold 14px Inter, system-ui, sans-serif';
+                    ctx.fillText('⚡ FLUX ACTIVE', canvas.width - 130, 28);
+                } else {
+                    const framesUntilNext = AUTO_FLUX_INTERVAL - (simTime - lastFluxEventTime);
+                    const secondsLeft = Math.max(0, Math.ceil(framesUntilNext / 60));
+                    ctx.fillStyle = 'rgba(167, 139, 250, 0.85)';
+                    ctx.font = '12px Inter, system-ui, sans-serif';
+                    ctx.fillText(`Next Flux in ${secondsLeft}s`, canvas.width - 115, 28);
+                }
+
+                // Joy XP Bar
+                const targetXPPercent = Math.min((joyXP / XP_PER_LEVEL) * 100, 100);
+                displayedXPPercent += (targetXPPercent - displayedXPPercent) * 0.15;
+
+                const barHeight = 6;
+                const barY = canvas.height - 18;
+                ctx.fillStyle = 'rgba(167, 139, 250, 0.15)';
+                ctx.fillRect(0, barY, canvas.width, barHeight);
+                ctx.fillStyle = '#a78bfa';
+                ctx.fillRect(0, barY, canvas.width * (displayedXPPercent / 100), barHeight);
+
+                ctx.fillStyle = '#c4b5fd';
+                ctx.font = 'bold 11px Inter, system-ui, sans-serif';
+                const levelText = `Lv.${level}`;
+                const textWidth = ctx.measureText(levelText).width;
+                ctx.fillText(levelText, (canvas.width - textWidth) / 2, barY + 4.5);
+
+                // Level Up Animation
+                if (showLevelUpAnimation) {
+                    const animAge = simTime - levelUpAnimationTime;
+                    if (animAge < 90) {
+                        const alpha = Math.max(0, 1 - (animAge / 90));
+                        ctx.fillStyle = `rgba(167, 139, 250, ${alpha})`;
+                        ctx.font = 'bold 20px Inter, system-ui, sans-serif';
+                        ctx.fillText('LEVEL UP!', canvas.width / 2 - 52, 75);
+                        ctx.fillStyle = `rgba(167, 139, 250, ${alpha * 0.25})`;
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    } else {
+                        showLevelUpAnimation = false;
+                    }
+                }
+
+                // Comets
+                // === Dramatically Improved Comets ===
+                for (let c of comets) {
+                    // Draw beautiful glowing trails
+                    if (c.trail.length > 1) {
+                        ctx.save();
+                        
+                        // Outer trail glow
+                        ctx.strokeStyle = c.type === 'explosive' ? 'rgba(251, 146, 60, 0.25)' : 
+                                         (c.type === 'trail' ? 'rgba(167, 139, 250, 0.2)' : 'rgba(103, 232, 249, 0.18)');
+                        ctx.lineWidth = c.size * 2.2;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(c.trail[0].x, c.trail[0].y);
+                        for (let t = 1; t < c.trail.length; t++) {
+                            ctx.lineTo(c.trail[t].x, c.trail[t].y);
+                        }
+                        ctx.stroke();
+
+                        // Main trail
+                        ctx.strokeStyle = c.type === 'explosive' ? 'rgba(251, 146, 60, 0.7)' : 
+                                         (c.type === 'trail' ? 'rgba(167, 139, 250, 0.6)' : 'rgba(103, 232, 249, 0.5)');
+                        ctx.lineWidth = c.size * 0.9;
+                        ctx.beginPath();
+                        ctx.moveTo(c.trail[0].x, c.trail[0].y);
+                        for (let t = 1; t < c.trail.length; t++) {
+                            ctx.lineTo(c.trail[t].x, c.trail[t].y);
+                        }
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // Comet core with strong glow
+                    ctx.save();
+                    ctx.shadowColor = c.type === 'explosive' ? '#fb923c' : 
+                                     (c.type === 'trail' ? '#a78bfa' : '#67e8f9');
+                    ctx.shadowBlur = c.size * 3;
+
+                    ctx.fillStyle = c.type === 'explosive' ? '#fb923c' : 
+                                   (c.type === 'trail' ? '#a78bfa' : '#67e8f9');
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Extra bright core
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.size * 0.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // Outer soft glow halo
+                    ctx.fillStyle = c.type === 'explosive' ? 'rgba(251, 146, 60, 0.25)' : 
+                                   (c.type === 'trail' ? 'rgba(167, 139, 250, 0.2)' : 'rgba(103, 232, 249, 0.18)');
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.size * 2.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Update gravity label
+                const gravLabel = document.getElementById('preview-gravity-label');
+                if (gravLabel) gravLabel.textContent = `G: ${displayGravity.toFixed(2)}×`;
+
+                // === Improved Background (Twinkling Stars + Richer Nebula) ===
+                // Twinkling stars
+                for (let s of stars) {
+                    const twinkle = Math.sin(simTime * 0.03 + s.x * 0.8) * 0.4 + 0.6;
+                    ctx.globalAlpha = s.alpha * twinkle;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(s.x, s.y, s.size, s.size);
+
+                    // Occasional brighter sparkle
+                    if (twinkle > 0.85) {
+                        ctx.globalAlpha = 0.9;
+                        ctx.fillRect(s.x - 0.5, s.y - 0.5, s.size + 1, s.size + 1);
+                    }
+                }
+                ctx.globalAlpha = 1;
+
+                // Richer multi-layer nebula background
+                ctx.save();
+                const glowShift = Math.sin(simTime * 0.006) * 25;
+                
+                // Deep purple layer
+                ctx.globalAlpha = isFluxActive ? 0.18 : 0.13;
+                ctx.fillStyle = '#7c3aed';
+                ctx.beginPath();
+                ctx.ellipse(200 + glowShift * 0.4, 85, 180, 80, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Teal/cyan layer
+                ctx.globalAlpha = isFluxActive ? 0.15 : 0.10;
+                ctx.fillStyle = '#14b8a6';
+                ctx.beginPath();
+                ctx.ellipse(680 - glowShift * 0.3, 195, 160, 65, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Subtle bright core during Flux
+                if (isFluxActive) {
+                    ctx.globalAlpha = 0.12;
+                    ctx.fillStyle = '#a78bfa';
+                    ctx.beginPath();
+                    ctx.ellipse(420, 140, 220, 90, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Zoom + shake transform
+                ctx.save();
+                const zoomCenterX = canvas.width / 2;
+                const zoomCenterY = canvas.height * 0.58;
+                ctx.translate(zoomCenterX + shakeX, zoomCenterY + shakeY);
+                ctx.scale(viewZoom, viewZoom);
+                ctx.translate(-zoomCenterX, -zoomCenterY);
+
+                // === Dramatically Improved Ground (Multi-layer + Parallax + Glow) ===
+                const waveSpeed = simTime * 1.8;
+                const freq = simParams.freq;
+                const groundBaseY = Math.floor(canvas.height * 0.78);
+                const fluxGlow = isFluxActive ? 1.5 : 1.0;
+
+                // Deep background layer (darkest)
+                ctx.strokeStyle = '#1f2937';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(0, groundBaseY + 22);
+                for (let x = 0; x <= canvas.width; x += 8) {
+                    const y = groundBaseY + 22 + Math.sin((x + waveSpeed * 0.6) * 0.011 * freq) * (12 + freq * 5);
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Main ground layer
+                ctx.strokeStyle = isFluxActive ? '#334155' : '#374151';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(0, groundBaseY + 16);
+                for (let x = 0; x <= canvas.width; x += 6) {
+                    const y = groundBaseY + 16 + Math.sin((x + waveSpeed) * 0.014 * freq) * (10 + freq * 4.5);
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Mid layer with subtle glow during Flux
+                ctx.strokeStyle = isFluxActive ? '#4b5563' : '#4b5563';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(0, groundBaseY + 8);
+                for (let x = 0; x <= canvas.width; x += 5) {
+                    const y = groundBaseY + 8 + Math.sin((x + waveSpeed * 0.85) * 0.015 * freq) * (8 + freq * 4);
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Top highlight layer (brightest)
+                ctx.strokeStyle = isFluxActive ? '#64748b' : '#64748b';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(0, groundBaseY);
+                for (let x = 0; x <= canvas.width; x += 4) {
+                    const y = groundBaseY + Math.sin((x + waveSpeed * 1.1) * 0.017 * freq) * (6.5 + freq * 3.5);
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Subtle energy glow lines during Flux
+                if (isFluxActive) {
+                    ctx.strokeStyle = 'rgba(167, 139, 250, 0.25)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(0, groundBaseY - 4);
+                    for (let x = 0; x <= canvas.width; x += 12) {
+                        const y = groundBaseY - 4 + Math.sin((x + waveSpeed * 1.4) * 0.012) * 8;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+
+                // === Glowing Trail behind Bolt ===
+                if (runner.trail && runner.trail.length > 1) {
+                    ctx.save();
+                    ctx.lineJoin = 'round';
+                    ctx.lineCap = 'round';
+
+                    const intensity = simParams.trailIntensity || 1.0;
+
+                    for (let i = 0; i < runner.trail.length - 1; i++) {
+                        const t = runner.trail[i];
+                        const next = runner.trail[i + 1];
+                        const alpha = (t.life / 28) * 0.65 * intensity;
+
+                        if (alpha > 0.05) {
+                            // Outer glow
+                            ctx.strokeStyle = `rgba(167, 139, 250, ${alpha * 0.4})`;
+                            ctx.lineWidth = 7 * intensity;
+                            ctx.beginPath();
+                            ctx.moveTo(t.x, t.y);
+                            ctx.lineTo(next.x, next.y);
+                            ctx.stroke();
+
+                            // Core bright line
+                            ctx.strokeStyle = `rgba(224, 204, 255, ${alpha})`;
+                            ctx.lineWidth = 2.5 * intensity;
+                            ctx.beginPath();
+                            ctx.moveTo(t.x, t.y);
+                            ctx.lineTo(next.x, next.y);
+                            ctx.stroke();
+                        }
+                        t.life -= 1.1;
+                    }
+                    ctx.restore();
+
+                    // Clean up dead trail points
+                    runner.trail = runner.trail.filter(pt => pt.life > 0);
+                }
+
+                // === BOLT (White German Shepherd) - Dramatically Improved ===
+                const r = runner;
+                const bob = Math.sin(r.legPhase * 1.8) * 1.6;
+                const phase = r.legPhase;
+                const speed = Math.abs(r.vx);
+                const isFast = speed > 3;
+
+                // === Enhanced Dynamic Aura ===
+                ctx.save();
+                const auraIntensity = isFluxActive ? 1.6 : (isFast ? 1.3 : 1.0);
+                const auraSize = 32 + (isFast ? speed * 0.8 : 0);
+                
+                // Outer strong glow
+                ctx.shadowColor = isFluxActive ? '#a78bfa' : '#c0d0ff';
+                ctx.shadowBlur = 32 * auraIntensity;
+                ctx.fillStyle = `rgba(192, 208, 255, ${0.12 * auraIntensity})`;
+                ctx.beginPath();
+                ctx.ellipse(r.x + 2, r.y + bob + 2, auraSize, 22, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Inner bright core
+                ctx.shadowBlur = 18;
+                ctx.fillStyle = `rgba(224, 204, 255, ${0.25 * auraIntensity})`;
+                ctx.beginPath();
+                ctx.ellipse(r.x + 2, r.y + bob + 2, auraSize * 0.7, 16, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Tail
+                ctx.strokeStyle = '#f1e7d9';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(r.x - 18, r.y + bob + 3);
+                ctx.quadraticCurveTo(
+                    r.x - 30 + Math.sin(phase * 1.3) * 5,
+                    r.y + bob - 2 + Math.cos(phase * 0.9) * 4,
+                    r.x - 42 + Math.sin(phase * 1.6) * 8,
+                    r.y + bob - 6 + Math.cos(phase * 1.1) * 3
+                );
+                ctx.stroke();
+
+                // Body
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.ellipse(r.x, r.y + bob, 24, 14, -0.15, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(226, 232, 240, 0.6)';
+                ctx.beginPath();
+                ctx.ellipse(r.x - 4, r.y + bob + 3, 16, 8, -0.15, 0, Math.PI * 2);
+                ctx.fill();
+
+                // === Enhanced Procedural Fur (Denser + Better Quality) ===
+                const furLayers = 4; // Increased from 3
+                const baseStrokesPerLayer = 26;
+
+                for (let layer = 0; layer < furLayers; layer++) {
+                    const layerProgress = layer / (furLayers - 1);
+                    const strokeCount = Math.floor(baseStrokesPerLayer * (0.65 + layerProgress * 0.7));
+                    const strokeLength = 5.5 + layerProgress * 9;
+                    const strokeAlpha = 0.32 + layerProgress * 0.38;
+                    const strokeWidth = 1.0 + layerProgress * 0.9;
+
+                    ctx.strokeStyle = layer === furLayers - 1 
+                        ? `rgba(226, 232, 240, ${strokeAlpha * 0.9})` 
+                        : `rgba(248, 250, 252, ${strokeAlpha})`;
+                    ctx.lineWidth = strokeWidth;
+                    ctx.lineCap = 'round';
+
+                    for (let i = 0; i < strokeCount; i++) {
+                        const t = i / strokeCount;
+                        const angle = t * Math.PI * 2;
+                        const noise = Math.sin(angle * 5.3 + simTime * 0.8 + layer * 1.7) * 0.12 + Math.sin(angle * 2.1 + simTime * 0.4) * 0.08;
+                        const radiusX = 24 + noise * 3 + layerProgress * 2;
+                        const radiusY = 14 + noise * 2 + layerProgress * 1.5;
+
+                        let px = r.x + Math.cos(angle) * radiusX;
+                        let py = r.y + bob + Math.sin(angle) * radiusY;
+
+                        if (layer < furLayers - 1) {
+                            px -= Math.cos(angle) * (2 + layerProgress * 3);
+                            py -= Math.sin(angle) * (1.5 + layerProgress * 2);
+                        }
+
+                        const tangentAngle = angle + Math.PI / 2;
+                        const dirNoise = Math.sin(angle * 4.7 + simTime * 1.2 + layer) * 0.6 + (Math.random() - 0.5) * 0.3;
+                        const dir = tangentAngle + dirNoise * (0.8 + layerProgress * 0.5);
+                        const lenNoise = Math.sin(angle * 3.9 + simTime * 0.9 + i) * 0.4 + 0.8;
+                        const len = strokeLength * lenNoise * (0.85 + layerProgress * 0.4);
+
+                        ctx.beginPath();
+                        ctx.moveTo(px, py);
+                        const ex = px + Math.cos(dir) * len;
+                        const ey = py + Math.sin(dir) * len * 0.7;
+                        const cx = px + Math.cos(dir) * len * 0.5 + Math.sin(dir) * 2;
+                        const cy = py + Math.sin(dir) * len * 0.35;
+                        ctx.quadraticCurveTo(cx, cy, ex, ey);
+                        ctx.stroke();
+                    }
+                }
+
+                // Head
+                const headX = r.x + 20;
+                const headY = r.y + bob - 6;
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(headX, headY, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.ellipse(headX + 8, headY + 3, 7, 4.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.arc(headX + 13, headY + 3, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ears
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(headX - 2, headY - 5);
+                ctx.lineTo(headX - 9, headY - 18);
+                ctx.lineTo(headX + 3, headY - 6);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(headX + 4, headY - 4);
+                ctx.lineTo(headX + 11, headY - 17);
+                ctx.lineTo(headX + 9, headY - 5);
+                ctx.fill();
+
+                // === Enhanced Glowing Eyes ===
+                const eyeGlow = isFluxActive ? 1.8 : (isFast ? 1.3 : 1.0);
+                
+                // Eye glow
+                ctx.save();
+                ctx.shadowColor = '#67e8f9';
+                ctx.shadowBlur = 8 * eyeGlow;
+                ctx.fillStyle = `rgba(103, 232, 249, ${0.9 * eyeGlow})`;
+                ctx.beginPath();
+                ctx.arc(headX + 4, headY - 1, 2.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(headX + 8, headY - 1, 2.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Eye highlights
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(headX + 4.5, headY - 1.5, 0.9, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(headX + 8.5, headY - 1.5, 0.9, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Legs
+                const legPhase1 = Math.sin(phase);
+                const legPhase2 = Math.sin(phase + Math.PI * 0.85);
+
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 4.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                ctx.beginPath();
+                ctx.moveTo(r.x - 10, r.y + bob + 7);
+                ctx.lineTo(r.x - 16 + legPhase1 * 7, r.y + bob + 24 + Math.max(0, legPhase1) * 5);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(r.x - 3, r.y + bob + 7);
+                ctx.lineTo(r.x + 3 + legPhase2 * 7, r.y + bob + 24 + Math.max(0, legPhase2) * 5);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(r.x + 8, r.y + bob + 6);
+                ctx.lineTo(r.x + 14 + legPhase2 * 8, r.y + bob + 23 + Math.max(0, legPhase2) * 4);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(r.x + 14, r.y + bob + 6);
+                ctx.lineTo(r.x + 20 + legPhase1 * 8, r.y + bob + 23 + Math.max(0, legPhase1) * 4);
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748b';
+                ctx.beginPath();
+                ctx.arc(r.x - 15 + legPhase1 * 7, r.y + bob + 25 + Math.max(0, legPhase1) * 5, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Particles
+                // === Dramatically Improved Particle Rendering + Trails ===
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+
+                for (let p of particles) {
+                    const alpha = Math.max(0.1, p.life / p.maxLife);
+                    const size = p.size * (0.5 + alpha * 0.7) * simParams.particleSize;
+
+                    // Draw small glowing trail if particle has one (especially during Flux)
+                    if (p.trail && p.trail.length > 1) {
+                        ctx.strokeStyle = p.color.replace(/[\d.]+\)$/, `${alpha * 0.4})`);
+                        ctx.lineWidth = size * 0.6;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(p.trail[0].x, p.trail[0].y);
+                        for (let t = 1; t < p.trail.length; t++) {
+                            ctx.lineTo(p.trail[t].x, p.trail[t].y);
+                        }
+                        ctx.stroke();
+                    }
+
+                    // Outer soft glow
+                    ctx.fillStyle = p.color.replace(/[\d.]+\)$/, `${alpha * 0.35})`);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, size * 2.8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Middle glow layer
+                    ctx.fillStyle = p.color.replace(/[\d.]+\)$/, `${alpha * 0.6})`);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, size * 1.6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Bright core
+                    ctx.fillStyle = p.color.replace(/[\d.]+\)$/, `${Math.min(1, alpha * 1.1)})`);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.restore();
+
+                ctx.restore();
+
+                // === Offscreen Bloom Effect (Improved) ===
+                if (bloomCtx && (isFluxActive || Math.abs(runner.vx) > 2)) {
+                    bloomCtx.clearRect(0, 0, bloomCanvas.width, bloomCanvas.height);
+                    bloomCtx.save();
+                    bloomCtx.globalCompositeOperation = 'lighter';
+
+                    const bx = runner.x;
+                    const by = runner.y + Math.sin(runner.legPhase * 1.8) * 1.6;
+                    const bSize = isFluxActive ? 110 : 65 + Math.abs(runner.vx) * 4;
+
+                    // Multiple passes for stronger, smoother bloom
+                    for (let i = 0; i < 3; i++) {
+                        const alpha = isFluxActive ? (0.12 - i * 0.025) : (0.09 - i * 0.02);
+                        const size = bSize + i * 18;
+
+                        bloomCtx.globalAlpha = Math.max(0.02, alpha);
+                        const grad = bloomCtx.createRadialGradient(bx, by, size * 0.2, bx, by, size);
+                        grad.addColorStop(0, isFluxActive ? 'rgba(167, 139, 250, 0.7)' : 'rgba(192, 208, 255, 0.6)');
+                        grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+                        bloomCtx.fillStyle = grad;
+                        bloomCtx.beginPath();
+                        bloomCtx.ellipse(bx, by, size, size * 0.65, 0, 0, Math.PI * 2);
+                        bloomCtx.fill();
+                    }
+                    bloomCtx.restore();
+
+                    // Composite bloom layer onto main canvas
+                    ctx.save();
+                    ctx.globalAlpha = isFluxActive ? 0.85 : 0.7;
+                    ctx.drawImage(bloomCanvas, 0, 0);
+                    ctx.restore();
+                }
+
+                // Subtle full-screen Flux pulse
+                if (isFluxActive) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.05 + Math.sin(simTime * 0.08) * 0.025;
+                    ctx.fillStyle = '#a78bfa';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.restore();
+                }
+
+            } catch (e) {
+                console.error("Draw error:", e);
+                setCanvasStatus("Draw Error - Tap Restart", true);
+                lastError = e;
+            }
+        }
+
+        function animatePreview() {
+            if (!animationRunning) return;
+
+            try {
+                updateRunnerAndParticles();
+                drawPreview();
+            } catch (e) {
+                console.error("Animation loop error:", e);
+                setCanvasStatus("Error - Tap Restart", true);
+                lastError = e;
+                // Continue trying
+            }
+            
+            animationFrame = requestAnimationFrame(animatePreview);
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function() {
+            switchTab('editor');
+            updateBiomeWeights();
+            updateLivePreview();
+
+            Object.keys(boltStats).forEach(stat => {
+                updateStatDisplay(stat);
+            });
+
+            // Initialize canvas with delay for mobile reliability
+            setTimeout(() => {
+                const success = initCanvas();
+                if (!success) {
+                    setCanvasStatus("Failed to start - Tap Restart", true);
+                }
+            }, 150);
+
+            setTimeout(() => {
+                if (typeof updateDashboard === 'function') updateDashboard();
+                if (typeof updateJoyXPDisplay === 'function') updateJoyXPDisplay();
+            }, 300);
+
+            // Sliders
+            const sliders = ['freq-slider', 'gravity-slider', 'flux-slider', 'particles-slider', 
+                             'crystal-slider', 'ember-slider', 'star-slider'];
+            sliders.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', () => {
+                        // already handled
+                    });
+                }
+            });
+
+            console.log("%c[Bolt Fixed] Page loaded successfully. Canvas should now be running.", "color:#34d399");
+        }
+    </script>
+
+    <!-- Bottom Branding Bar (Moved from top as requested) -->
+    <div class="border-t border-white/10 bg-black/80 backdrop-blur-xl mt-8">
+        <div class="max-w-7xl mx-auto px-5 md:px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-y-4">
+            
+            <div class="flex items-center gap-x-4">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 via-purple-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-violet-500/30 flex-shrink-0">
+                    <i class="fa-solid fa-bolt-lightning text-white text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-x-3">
+                        <h2 class="font-display text-2xl tracking-tight font-semibold">BOLT-7749-NEBULA</h2>
+                        <div class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-medium flex items-center gap-x-1.5 border border-emerald-500/30">
+                            <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></div>
+                            <span class="font-mono">v0.9 LIVE</span>
+                        </div>
+                    </div>
+                    <p class="text-white/50 text-sm tracking-tight">Hybrid PCG + Grok AI Procedural Seed • StarBoltSprint</p>
+                </div>
+            </div>
+
+            <button onclick="copyFullJSON()" 
+                    class="flex items-center justify-center gap-x-2 px-5 py-3 rounded-2xl bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 text-sm font-medium transition-all active:scale-[0.985] w-full md:w-auto">
+                <i class="fa-solid fa-copy"></i>
+                <span>Copy Full JSON</span>
+            </button>
+        </div>
+    </div>
+
+</body>
+</html>
